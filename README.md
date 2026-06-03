@@ -1,0 +1,365 @@
+# Python LQR Robot Arm Control with PyBullet
+
+This project demonstrates Linear Quadratic Regulator (LQR) control for robot arms using Python and PyBullet.
+
+The project includes two simulations:
+
+1. Single-link robot arm LQR control
+2. Two-link robot arm LQR control
+
+The goal is to understand how LQR can be used as a state-feedback controller to stabilize robot joints at desired reference angles.
+
+---
+
+## 1. Project Idea
+
+A robot arm is a dynamic system affected by gravity, inertia, and joint motion.
+
+The controller must calculate the required joint torque to move the arm from an initial configuration to a desired reference configuration.
+
+The general idea is:
+
+```text
+Read joint states
+        ↓
+Compute joint errors
+        ↓
+Apply LQR feedback
+        ↓
+Add gravity / inverse dynamics compensation
+        ↓
+Send torque commands to PyBullet
+```
+
+---
+
+## 2. Single-Link Robot Arm
+
+The single-link arm has one revolute joint.
+
+The state is:
+
+```text
+x = [q_error, q_dot]
+```
+
+where:
+
+* `q_error = q - q_ref`
+* `q` is the joint angle
+* `q_ref` is the desired joint angle
+* `q_dot` is the joint angular velocity
+
+The control input is:
+
+```text
+tau = joint torque
+```
+
+The LQR control law is:
+
+```text
+tau = tau_gravity - K*x
+```
+
+In the simulation, the reference angle is:
+
+```text
+q_ref = 50 degrees
+```
+
+The initial angle is:
+
+```text
+q0 = -20 degrees
+```
+
+Without control, the arm does not reach the reference angle.
+
+With LQR, the arm reaches the reference angle and stabilizes.
+
+---
+
+## 3. Two-Link Robot Arm
+
+The two-link arm has two revolute joints.
+
+The state is:
+
+```text
+x = [q1_error, q2_error, q1_dot, q2_dot]
+```
+
+where:
+
+* `q1_error = q1 - q1_ref`
+* `q2_error = q2 - q2_ref`
+* `q1_dot` is the first joint velocity
+* `q2_dot` is the second joint velocity
+
+The control input is:
+
+```text
+tau = [tau1, tau2]
+```
+
+The LQR control law is:
+
+```text
+tau = inverse_dynamics_compensation - K*x
+```
+
+In the simulation, the desired joint angles are:
+
+```text
+q1_ref = 45 degrees
+q2_ref = -35 degrees
+```
+
+The initial joint angles are:
+
+```text
+q1 = -40 degrees
+q2 = 35 degrees
+```
+
+Without control, the arm does not reach the desired joint configuration.
+
+With LQR, both joints reach the desired angles and stabilize.
+
+---
+
+## 4. Why LQR?
+
+LQR stands for:
+
+```text
+Linear Quadratic Regulator
+```
+
+It is an optimal state-feedback controller.
+
+For a linear system:
+
+```text
+x_dot = A*x + B*u
+```
+
+LQR computes a feedback gain:
+
+```text
+u = -K*x
+```
+
+The gain `K` is not chosen manually like PID gains.
+It is computed from the system model and weighting matrices:
+
+```text
+A, B, Q, R
+```
+
+The LQR cost function is:
+
+```text
+J = integral( x^T Q x + u^T R u ) dt
+```
+
+Meaning:
+
+* `Q` penalizes state error
+* `R` penalizes control effort
+
+A larger `Q` makes the controller more aggressive in reducing error.
+
+A larger `R` makes the controller use less torque and behave more smoothly.
+
+---
+
+## 5. Riccati Equation
+
+The LQR feedback gain `K` is computed by solving the Algebraic Riccati Equation.
+
+For continuous-time LQR:
+
+```text
+A^T P + P A - P B R^-1 B^T P + Q = 0
+```
+
+After solving for `P`, the feedback gain is:
+
+```text
+K = R^-1 B^T P
+```
+
+So the sequence is:
+
+```text
+A, B, Q, R
+        ↓
+Solve Riccati equation
+        ↓
+Get P
+        ↓
+Compute K
+        ↓
+Apply u = -Kx
+```
+
+---
+
+## 6. Gravity and Inverse Dynamics Compensation
+
+Robot arms are nonlinear because gravity depends on the joint angles.
+
+For the single-link arm, gravity compensation is used:
+
+```text
+tau = tau_gravity - K*x
+```
+
+For the two-link arm, inverse dynamics compensation is used:
+
+```text
+tau = inverse_dynamics_compensation - K*x
+```
+
+This allows LQR to control the local error dynamics around the desired configuration.
+
+---
+
+## 7. Simulation Results
+
+### Single-Link Arm
+
+Passive mode:
+
+```text
+No control torque is applied.
+The arm does not reach the desired reference angle.
+```
+
+LQR mode:
+
+```text
+The controller applies torque based on joint angle error and joint velocity.
+The arm reaches q_ref = 50 degrees and stabilizes.
+```
+
+### Two-Link Arm
+
+Passive mode:
+
+```text
+The two-link arm moves under gravity and does not reach the desired joint configuration.
+```
+
+LQR mode:
+
+```text
+Both joints reach their desired reference angles:
+q1_ref = 45 degrees
+q2_ref = -35 degrees
+```
+
+Example result:
+
+```text
+Final error q1/q2 ≈ [0 deg, 0 deg]
+Settling time ≈ 1.66 s
+```
+
+---
+
+## 8. Files
+
+```text
+main.py
+```
+
+Runs the single-link robot arm LQR simulation.
+
+```text
+main_two_link.py
+```
+
+Runs the two-link robot arm LQR simulation.
+
+```text
+urdf/single_link_arm.urdf
+```
+
+PyBullet model for the single-link arm.
+
+```text
+urdf/two_link_arm.urdf
+```
+
+PyBullet model for the two-link arm.
+
+```text
+results/
+```
+
+Contains plots generated by the simulations.
+
+---
+
+## 9. How to Run
+
+Create and activate a virtual environment:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Install requirements:
+
+```bash
+pip install -r requirements.txt
+```
+
+Run the single-link arm simulation:
+
+```bash
+python main.py
+```
+
+Run the two-link arm simulation:
+
+```bash
+python main_two_link.py
+```
+
+---
+
+## 10. Requirements
+
+* Python 3
+* NumPy
+* SciPy
+* Matplotlib
+* PyBullet
+
+---
+
+## 11. What I Learned
+
+This project demonstrates that LQR is a model-based state-feedback controller.
+
+For a single-link arm, LQR behaves similarly to a PD controller, but the gains are computed from the model using the Riccati equation.
+
+For a two-link arm, LQR becomes more useful because the system has multiple states and coupled joint dynamics.
+
+The main takeaway is:
+
+```text
+PID gains are usually tuned manually.
+LQR gains are computed mathematically from A, B, Q, and R.
+```
+
+---
+
+## Author
+
+Suleiman Diabat

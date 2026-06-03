@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/
+
+# Python cache
+*.pyo
+*.pyd
+
+# Large or temporary simulation files
+*.mp4
+*.avi
